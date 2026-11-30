@@ -73,7 +73,7 @@ curl http://127.0.0.1:8010/health
 ISDE_BROWSER_URL=http://127.0.0.1:8010 uv run pytest tests/test_browser.py --allow-hosts=127.0.0.1
 ```
 
-Use `README.md` for the API contract and deployment commands. The local Docker preview uses port 8010. `scripts/ingest.sh` archives raw sources in the persistent `/data/raw` volume. `prek install` wires the pre-commit checks, including the beads snapshot export. Rutger approved public deployment on 2026-09-07. V1 is live at https://isde.deknijf.com with a verified daily import at 03:15 Europe/Amsterdam. See STATUS.md for deployment details.
+Use `README.md` for the API contract and deployment commands. The local Docker preview uses port 8010. `scripts/ingest.sh` archives raw sources in the persistent `/data/raw` volume. `prek install` wires the pre-commit checks. Rutger approved public deployment on 2026-09-07. V1 is live at https://isde.deknijf.com with a verified daily import at 03:15 Europe/Amsterdam. See STATUS.md for deployment details.
 
 ## Open decisions
 
@@ -107,7 +107,7 @@ bd prime                # Refresh Beads context
 
 ## Issue tracking
 
-The backlog is beads in this repository: `.beads/`, id prefix `isde`, synced with GitHub issues in `rdeknijf/isde-api`. The tracked `.beads/issues.jsonl` is the backup, and a pre-commit hook (`scripts/bd-export-hook.sh`) keeps it current on every commit. On a fresh clone, restore the working data with `bd bootstrap --yes`.
+The backlog is beads in this repository: `.beads/`, id prefix `isde`, synced with GitHub issues in `rdeknijf/isde-api`. The working data lives on the erebor Dolt server (`.beads/metadata.json`), so `bd` works on a fresh clone without a restore step. Commits from 2026-11-30 on carry no copy of the issues (`.beads/issues.jsonl` is ignored): the server's nightly Dolt backup to Google Cloud Storage is the backup, and its setup and restore are in rdeknijf/square `clusters/erebor/README.md`, section "Beads Dolt server".
 
 Pull at the start of a session:
 

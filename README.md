@@ -66,7 +66,7 @@ ISDE_BROWSER_URL=http://127.0.0.1:8010 uv run pytest tests/test_browser.py --all
 
 The browser test checks category counts, lookup success and failure, clipboard content, mobile overflow, and unavailable data. It saves desktop and mobile screenshots under `data/screenshots/`. All data and screenshots stay outside version control.
 
-`uv run prek install` wires the git hooks: ruff, ty, and the beads snapshot export on commit, and the quick test run on push. Run it after `uv sync` on a fresh checkout. `uv run pytest` reports coverage by default.
+`uv run prek install` wires the git hooks: ruff and ty on commit, and the quick test run on push. Run it after `uv sync` on a fresh checkout. `uv run pytest` reports coverage by default.
 
 ## Container and deployment
 
