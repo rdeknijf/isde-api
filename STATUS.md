@@ -8,6 +8,8 @@ Serve the current RVO ISDE meldcodelijsten as a free public JSON API at <https:/
 
 ## Last update
 
+2026-12-23: Stale data now raises an alert (bead isde-iha). See Deployment.
+
 2026-11-09: Moved to the erebor cluster; the buckland stack is stopped. See Deployment.
 
 2026-11-03: Source history check (bead isde-ami.3). The 2025-02 and 2025-06 lists return 404 at RVO, and the Wayback searches found no copy of those eight URLs; the 47 older workbooks that were still reachable are now in the buckland raw archive. This change is documentation and archive data only; the service was not redeployed.
@@ -20,7 +22,7 @@ Serve the current RVO ISDE meldcodelijsten as a free public JSON API at <https:/
 - Counts per category: heat_pumps 2,816, glass 1,876, insulation 1,723, solar_boilers 295, ventilation 206. A direct row count of each raw October workbook gives the same numbers, so the parser loses no rows.
 - The count fell from 8,120 (September) to 6,916 (October) at the 2026-10-09 import. RVO shortened the lists; the `Meldcodes` headers are identical in the August, September, and October workbooks.
 - A local import against the live RVO page finds the same five October workbooks with the same SHA-256 hashes as production. RVO has not yet published a November release.
-- From 2026-09-11 to 2026-09-23 every daily import failed with "RVO page does not contain all five workbook links: heat_pumps, insulation, glass, solar_boilers, ventilation", so the page had no usable link for any category. The previous data stayed online, and the import recovered by itself on 2026-09-24 with the September release. No alert exists for failed imports (bead `isde-iha`); only `~/logs/isde-ingest.log` on buckland shows them.
+- From 2026-09-11 to 2026-09-23 every daily import failed with "RVO page does not contain all five workbook links: heat_pumps, insulation, glass, solar_boilers, ventilation", so the page had no usable link for any category. The previous data stayed online, and the import recovered by itself on 2026-09-24 with the September release. No alert existed then; see Deployment for the current one.
 - 2026-11-03: Old workbook URLs can become unavailable at RVO. The 2025-02 and 2025-06 lists return 404 and the Wayback searches found no copy; every workbook URL found from 2025-09 to 2026-10 still answers. Details are in `AGENTS.md` under "Older monthly releases".
 - 2026-11-03: The raw archive on buckland now holds 62 workbooks from 2025-05 to 2026-10 (47 recovered from RVO and Wayback, 15 from the daily import). Each file matches the SHA-256 in its `metadata.json` record; recovered files from Wayback carry a `retrieved_via` field. The pre-change metadata is in `~/backups/isde-raw-metadata-2026-11-03.tar.gz` on buckland. An import after the change validated 6,916 records, and `/health` still reports 6,916 products.
 - 2026-11-03: With Rutger's approval, the 40 older workbook URLs that RVO still serves and Wayback did not hold (2025-09 to 2026-07, except 2026-05) went to `web.archive.org/save`. Wayback CDX now lists a capture of 2026-11-03 for all 40, so a public third-party copy exists for every workbook found from 2025-09 to 2026-07.
@@ -30,7 +32,7 @@ Serve the current RVO ISDE meldcodelijsten as a free public JSON API at <https:/
 
 The service runs on the erebor cluster since 2026-11-09 (namespace `isde-api`, 1 GiB volume, manifests in `deploy/erebor/`), behind ingress-nginx and Cloudflare (proxied CNAME `isde.deknijf.com` to `erebor.deknijf.com`). Flux reconciles `deploy/erebor` from `main`. Release: set the new image SHA in `deploy/erebor/deployment.yaml` and `deploy/erebor/cronjob.yaml` and merge to `main`.
 
-The CronJob `isde-ingest` runs daily at 03:15 Europe/Amsterdam. Its first run is due on 2026-11-10 and was not observed when this was written. No backup job exists for the volume on erebor yet (bead sq-wnlp in rdeknijf/square).
+The CronJob `isde-ingest` runs daily at 03:15 Europe/Amsterdam. A failed import keeps the previous data online. The GlitchTip monitor `isde-api data freshness` reads <https://isde.deknijf.com/health/fresh> every hour and pages after two failed checks; the endpoint answers 503 when the last successful import is older than 50 hours. No backup job exists for the volume on erebor yet (bead sq-wnlp in rdeknijf/square).
 
 The old Compose stack in `/home/rdeknijf/services/isde-api` on buckland is stopped, its cron line is commented out, and it is out of `~/services/update.sh`. Its files stay.
 
