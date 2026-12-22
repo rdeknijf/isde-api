@@ -24,6 +24,7 @@ Open <http://127.0.0.1:8011> for the page or <http://127.0.0.1:8011/docs> for in
 | `GET /v1/categories` | Category counts, subsidy units, and source metadata. |
 | `GET /v1/export` | The complete current dataset as JSON. |
 | `GET /health` | Dataset availability and source metadata. Returns 503 before the first successful import. |
+| `GET /health/fresh` | For an uptime monitor. Returns 503 when the last successful import is older than `MAX_DATA_AGE_HOURS` (default 50, which is two missed daily imports). |
 | `GET /docs` | Interactive OpenAPI documentation. |
 
 Search accepts `limit` from 1 to 200 and a nonnegative `offset`. The default limit is 50. Manufacturer and model filters use case-insensitive substring matches. The `total` field counts all matches before pagination. Category values are `heat_pumps`, `insulation`, `glass`, `solar_boilers`, and `ventilation`.

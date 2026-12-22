@@ -1,6 +1,7 @@
 """Free access to the current RVO ISDE product lists."""
 
 import os
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated
 
@@ -42,12 +43,20 @@ class Categories(BaseModel):
     disclaimer: str = DISCLAIMER
 
 
-def create_app(database: Path | None = None) -> FastAPI:
+def create_app(
+    database: Path | None = None, max_data_age: timedelta | None = None
+) -> FastAPI:
     app = FastAPI(title="ISDE Meldcode API", version="1.0.0", description=DISCLAIMER)
     db_path = (
         database
         if database is not None
         else Path(os.environ.get("DATABASE_PATH", "data/isde.db"))
+    )
+    # The import runs once a day, so 50 hours means two missed imports in a row.
+    max_age = (
+        max_data_age
+        if max_data_age is not None
+        else timedelta(hours=float(os.environ.get("MAX_DATA_AGE_HOURS", "50")))
     )
 
     @app.exception_handler(DataUnavailableError)
@@ -98,6 +107,18 @@ def create_app(database: Path | None = None) -> FastAPI:
             "source": SOURCE_PAGE,
             "disclaimer": DISCLAIMER,
         }
+
+    # For an uptime monitor. It is separate from /health, because the readiness
+    # probe uses /health and old data must stay online.
+    @app.get("/health/fresh", include_in_schema=False)
+    def fresh() -> dict:
+        _, _, sources = query(db_path, limit=0)
+        oldest = min(s.fetched_at for s in sources)
+        if datetime.now(UTC) - oldest > max_age:
+            raise HTTPException(
+                503, f"Stale data: the last import was at {oldest.isoformat()}"
+            )
+        return {"status": "ok", "last_import": oldest.isoformat()}
 
     @app.get("/v1/meldcode/{code}", response_model=Records)
     def meldcode(code: str) -> Records:

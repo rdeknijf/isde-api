@@ -1,5 +1,5 @@
 from contextlib import closing
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 import pytest
@@ -128,10 +128,43 @@ def test_api_filters_pagination_export_and_errors(tmp_path, dataset):
     }
 
 
+def test_fresh_fails_when_one_source_is_too_old(tmp_path, dataset):
+    products, sources = dataset
+    now = datetime.now(UTC)
+
+    def fresh_status(oldest_hours: float) -> int:
+        aged = [s.model_copy(update={"fetched_at": now}) for s in sources]
+        aged[2] = aged[2].model_copy(
+            update={"fetched_at": now - timedelta(hours=oldest_hours)}
+        )
+        path = tmp_path / "current.db"
+        publish(
+            path,
+            [
+                p.model_copy(update={"source": s})
+                for p, s in zip(products, aged, strict=True)
+            ],
+            aged,
+        )
+        client = TestClient(create_app(path))
+        # Old data stays online: the readiness probe reads /health.
+        assert client.get("/health").status_code == 200
+        return client.get("/health/fresh").status_code
+
+    assert fresh_status(49) == 200
+    assert fresh_status(51) == 503
+
+
 def test_empty_database_is_unavailable(tmp_path):
     path = tmp_path / "missing.db"
     client = TestClient(create_app(path))
-    for url in ("/health", "/v1/categories", "/v1/products", "/v1/export"):
+    for url in (
+        "/health",
+        "/health/fresh",
+        "/v1/categories",
+        "/v1/products",
+        "/v1/export",
+    ):
         assert client.get(url).status_code == 503
     assert not path.exists()
 
