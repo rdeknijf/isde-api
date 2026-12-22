@@ -28,7 +28,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: api
-          image: ghcr.io/rdeknijf/isde-api:911dac96374877eb54f11a5b995037696d9d793f
+          image: ghcr.io/rdeknijf/isde-api:e55887c14a3d3d75571dc1793dc9251f02c43360
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
